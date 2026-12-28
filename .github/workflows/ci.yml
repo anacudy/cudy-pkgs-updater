@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: cudy-pkgs-updater
+      - uses: actions/checkout@v7
+        with:
+          repository: anacudy/cudy-pkgs
+          path: cudy-pkgs
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: cudy-pkgs-updater/go.mod
+          cache-dependency-path: cudy-pkgs-updater/go.sum
+      - name: Test
+        working-directory: cudy-pkgs-updater
+        run: go test ./...
+      - name: Build
+        working-directory: cudy-pkgs-updater
+        run: go build -o cudy-pkgs-updater .

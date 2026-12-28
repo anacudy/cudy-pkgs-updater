@@ -1,0 +1,52 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: cudy-pkgs-updater
+      - uses: actions/checkout@v7
+        with:
+          repository: anacudy/cudy-pkgs
+          path: cudy-pkgs
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: cudy-pkgs-updater/go.mod
+          cache-dependency-path: cudy-pkgs-updater/go.sum
+      - name: Test
+        working-directory: cudy-pkgs-updater
+        run: go test ./...
+      - name: Build linux amd64
+        working-directory: cudy-pkgs-updater
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -o dist/cudy-pkgs-updater-linux-amd64 .
+      - name: Build windows amd64
+        working-directory: cudy-pkgs-updater
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -o dist/cudy-pkgs-updater-windows-amd64.exe .
+      - name: Publish release
+        working-directory: cudy-pkgs-updater
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/cudy-pkgs-updater-linux-amd64 \
+            dist/cudy-pkgs-updater-windows-amd64.exe \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes
